@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow — To-Do List</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--text:#182033;--muted:#788198;--line:#e8ebf2;--accent:#6558e8;--accent2:#887cf5;--soft:#f0efff;--green:#1d9b70;--red:#e45d6c;--shadow:0 18px 55px rgba(33,42,75,.09)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 12% 5%,#e9e7ff 0,transparent 28%),var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);padding:48px 18px}
+.app{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:20px;letter-spacing:-.5px}.logo{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,var(--accent),#9b78f7);display:grid;place-items:center;color:#fff;font-size:20px;box-shadow:0 7px 18px #6558e844}.date{color:var(--muted);font-size:13px}.hero{margin:0 0 24px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase}.hero h1{font-size:clamp(30px,6vw,42px);letter-spacing:-1.8px;margin:8px 0}.hero p{color:var(--muted);margin:0;font-size:15px}.card{background:var(--panel);border:1px solid #ffffff;border-radius:22px;padding:24px;box-shadow:var(--shadow)}.form{display:flex;gap:10px;margin-bottom:22px}.form input{flex:1;min-width:0;border:1px solid var(--line);background:#fafbfe;border-radius:12px;padding:15px 16px;font:inherit;outline:none;transition:.2s}.form input:focus{border-color:var(--accent2);box-shadow:0 0 0 4px #6558e818}.add{border:0;border-radius:12px;background:var(--accent);color:white;padding:0 21px;font-weight:700;font-size:14px;cursor:pointer;transition:.2s}.add:hover{background:#5144d2;transform:translateY(-1px)}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:17px}.filters{display:flex;gap:5px;flex-wrap:wrap}.filter{border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:9px;font:600 13px inherit;cursor:pointer}.filter.active{background:var(--soft);color:var(--accent)}.count{font-size:12px;color:var(--muted);white-space:nowrap}.list{list-style:none;padding:0;margin:8px 0 0}.task{display:flex;align-items:center;gap:13px;padding:15px 3px;border-bottom:1px solid var(--line);animation:appear .2s ease}.task:last-child{border-bottom:0}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}.check{width:21px;height:21px;flex:none;border:1.7px solid #cbd1df;border-radius:7px;background:white;cursor:pointer;display:grid;place-items:center;color:white;font-size:13px}.task.done .check{background:var(--green);border-color:var(--green)}.task-text{flex:1;min-width:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.task.done .task-text{color:#a0a7b6;text-decoration:line-through}.actions{display:flex;gap:5px;opacity:.65}.icon-btn{border:0;background:transparent;color:#8790a5;cursor:pointer;width:31px;height:31px;border-radius:8px;font-size:16px}.icon-btn:hover{background:#f1f2f8;color:var(--accent)}.icon-btn.delete:hover{background:#fff0f1;color:var(--red)}.empty{text-align:center;padding:45px 15px;color:var(--muted)}.empty-icon{font-size:35px;margin-bottom:10px}.empty strong{display:block;color:var(--text);margin-bottom:5px}.footer{display:flex;justify-content:space-between;align-items:center;padding-top:17px;color:var(--muted);font-size:12px}.clear{border:0;background:transparent;color:var(--red);font:600 12px inherit;cursor:pointer}.clear:hover{text-decoration:underline}.edit-input{flex:1;min-width:0;border:1px solid var(--accent2);border-radius:8px;padding:8px;font:inherit;outline:none}.hint{text-align:center;color:#a0a7b6;font-size:11px;margin-top:18px}
+@media(max-width:520px){body{padding:27px 13px}.card{padding:17px;border-radius:18px}.form{flex-direction:column}.add{padding:14px}.toolbar{align-items:flex-start;flex-direction:column}.actions{opacity:1}.top{margin-bottom:23px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top"><div class="brand"><div class="logo">✓</div>TaskFlow</div><div class="date" id="today"></div></header>
+  <section class="hero"><div class="eyebrow">Your day, in focus</div><h1>Make it happen.</h1><p>A little progress each day adds up to big results.</p></section>
+  <section class="card" aria-label="To-do list">
+    <form class="form" id="task-form"><input id="task-input" type="text" maxlength="180" placeholder="What needs to get done?" autocomplete="off" aria-label="New task"><button class="add" type="submit">＋ Add task</button></form>
+    <div class="toolbar"><nav class="filters" aria-label="Filter tasks"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="active">Active</button><button class="filter" data-filter="completed">Completed</button></nav><span class="count" id="count">0 tasks</span></div>
+    <ul class="list" id="task-list"></ul>
+    <div class="footer"><span id="progress">You're all caught up ✨</span><button class="clear" id="clear-completed" type="button">Clear completed</button></div>
+  </section>
+  <div class="hint">Your tasks are saved automatically on this device.</div>
+</main>
+<script>
+(() => {
+  const STORAGE_KEY = 'taskflow.tasks.v1';
+  const form = document.querySelector('#task-form');
+  const input = document.querySelector('#task-input');
+  const list = document.querySelector('#task-list');
+  const count = document.querySelector('#count');
+  const progress = document.querySelector('#progress');
+  const filters = document.querySelector('.filters');
+  let tasks = loadTasks();
+  let currentFilter = 'all';
+  let editingId = null;
+
+  function loadTasks() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved.filter(t => t && typeof t.id === 'string' && typeof t.text === 'string') : [];
+    } catch { return []; }
+  }
+  function saveTasks() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+  function visibleTasks() {
+    if (currentFilter === 'active') return tasks.filter(t => !t.completed);
+    if (currentFilter === 'completed') return tasks.filter(t => t.completed);
+    return tasks;
+  }
+  function render() {
+    list.replaceChildren();
+    const shown = visibleTasks();
+    shown.forEach(task => {
+      const li = document.createElement('li');
+      li.className = `task${task.completed ? ' done' : ''}`;
+      li.dataset.id = task.id;
+
+      const check = document.createElement('button');
+      check.className = 'check'; check.type = 'button';
+      check.dataset.action = 'toggle';
+      check.setAttribute('aria-label', task.completed ? 'Mark as active' : 'Mark as completed');
+      check.textContent = task.completed ? '✓' : '';
+
+      if (editingId === task.id) {
+        const edit = document.createElement('input');
+        edit.className = 'edit-input'; edit.value = task.text; edit.maxLength = 180;
+        edit.dataset.role = 'edit'; edit.setAttribute('aria-label', 'Edit task');
+        li.append(check, edit);
+        const save = document.createElement('button');
+        save.className = 'icon-btn'; save.type = 'button'; save.dataset.action = 'save'; save.textContent = '✓'; save.title = 'Save';
+        const cancel = document.createElement('button');
+        cancel.className = 'icon-btn'; cancel.type = 'button'; cancel.dataset.action = 'cancel'; cancel.textContent = '×'; cancel.title = 'Cancel';
+        const actions = document.createElement('div'); actions.className = 'actions'; actions.append(save, cancel); li.append(actions);
+        requestAnimationFrame(() => { edit.focus(); edit.select(); });
+      } else {
+        const label = document.createElement('span'); label.className = 'task-text'; label.textContent = task.text;
+        const actions = document.createElement('div'); actions.className = 'actions';
+        const edit = document.createElement('button'); edit.className = 'icon-btn'; edit.type = 'button'; edit.dataset.action = 'edit'; edit.textContent = '✎'; edit.title = 'Edit task'; edit.setAttribute('aria-label','Edit task');
+        const del = document.createElement('button'); del.className = 'icon-btn delete'; del.type = 'button'; del.dataset.action = 'delete'; del.textContent = '×'; del.title = 'Delete task'; del.setAttribute('aria-label','Delete task');
+        actions.append(edit, del); li.append(check, label, actions);
+      }
+      list.append(li);
+    });
+    if (!shown.length) {
+      const empty = document.createElement('li'); empty.className = 'empty';
+      const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.textContent = currentFilter === 'completed' ? '🌱' : '☀️';
+      const title = document.createElement('strong'); title.textContent = currentFilter === 'active' ? 'All done for now!' : currentFilter === 'completed' ? 'No completed tasks yet' : 'A fresh start';
+      const message = document.createElement('span'); message.textContent = currentFilter === 'active' ? 'You have no active tasks.' : currentFilter === 'completed' ? 'Finished tasks will appear here.' : 'Add a task above to get started.';
+      empty.append(icon, title, message); list.append(empty);
+    }
+    const remaining = tasks.filter(t => !t.completed).length;
+    count.textContent = `${remaining} left · ${tasks.length} total`;
+    progress.textContent = tasks.length ? `${tasks.length - remaining} of ${tasks.length} completed` : "You're all caught up ✨";
+    document.querySelectorAll('.filter').forEach(b => b.classList.toggle('active', b.dataset.filter === currentFilter));
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    tasks.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, text, completed: false, createdAt: Date.now() });
+    input.value = ''; saveTasks(); render(); input.focus();
+  });
+  filters.addEventListener('click', e => {
+    const button = e.target.closest('[data-filter]');
+    if (!button) return;
+    currentFilter = button.dataset.filter; editingId = null; render();
+  });
+  list.addEventListener('click', e => {
+    const button = e.target.closest('[data-action]');
+    if (!button) return;
+    const li = button.closest('[data-id]');
+    const task = tasks.find(t => t.id === li?.dataset.id);
+    if (!task) return;
+    switch (button.dataset.action) {
+      case 'toggle': task.completed = !task.completed; editingId = null; saveTasks(); render(); break;
+      case 'edit': editingId = task.id; render(); break;
+      case 'delete': tasks = tasks.filter(t => t.id !== task.id); editingId = null; saveTasks(); render(); break;
+      case 'save': saveEdit(li, task); break;
+      case 'cancel': editingId = null; render(); break;
+    }
+  });
+  function saveEdit(li, task) {
+    const edit = li.querySelector('[data-role="edit"]');
+    const value = edit.value.trim();
+    if (!value) { edit.focus(); return; }
+    task.text = value; editingId = null; saveTasks(); render();
+  }
+  list.addEventListener('keydown', e => {
+    if (e.target.matches('[data-role="edit"]')) {
+      if (e.key === 'Enter') { e.preventDefault(); const li = e.target.closest('[data-id]'); const task = tasks.find(t => t.id === li.dataset.id); if (task) saveEdit(li, task); }
+      if (e.key === 'Escape') { editingId = null; render(); }
+    }
+  });
+  document.querySelector('#clear-completed').addEventListener('click', () => {
+    tasks = tasks.filter(t => !t.completed); editingId = null; saveTasks(); render();
+  });
+  document.querySelector('#today').textContent = new Intl.DateTimeFormat(undefined, {weekday:'short', month:'short', day:'numeric'}).format(new Date());
+  render();
+})();
+</script>
+</body>
+</html>
